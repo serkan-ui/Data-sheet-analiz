@@ -123,12 +123,12 @@ const flammability = (v = {}, extra = []) =>
 
 // Tolerance table: rows = [parameter, standard, condition, [us, src]?, [si]?, [note]?]
 function tolTable(rows, note = '') {
-  const notes = !FINAL || rows.some((r) => r[5] && r[5][0]);
+  const notes = !FINAL || rows.some((r) => !r.section && r[5] && r[5][0]);
   return `<div class="avoid"><h2>Dimensional Tolerances</h2>
   <table class="props">
     <colgroup><col style="width:26%"><col style="width:17%"><col style="width:20%"><col style="width:${NO_SI ? (notes ? 26 : 37) : (notes ? 17 : 22)}%">${NO_SI ? '' : `<col style="width:${notes ? 15 : 21}%">`}${notes ? '<col style="width:11%">' : ''}</colgroup>
     <thead><tr><th>Parameter</th><th>Standard / Method</th><th>Condition / Range</th><th>Tolerance</th>${NO_SI ? '' : '<th>Tolerance (SI)</th>'}${notes ? '<th>Notes</th>' : ''}</tr></thead>
-    <tbody>${rows.filter((r) => !FINAL || (r[3] && r[3][0])).map(([p, m, c, us, si, n]) => `<tr><td>${p}</td><td class="m">${m}</td><td class="m">${c}</td>${vc(us)}${NO_SI ? '' : vc(si)}${notes ? vc(n, 'sm') : ''}</tr>`).join('')}</tbody>
+    <tbody>${rows.filter((r) => r.section || !FINAL || (r[3] && r[3][0])).map((r) => r.section ? `<tr><td class="sec" colspan="${3 + 1 + (NO_SI ? 0 : 1) + (notes ? 1 : 0)}">${r.section}</td></tr>` : r).map((r) => typeof r === 'string' ? r : (([p, m, c, us, si, n]) => `<tr><td>${p}</td><td class="m">${m}</td><td class="m">${c}</td>${vc(us)}${NO_SI ? '' : vc(si)}${notes ? vc(n, 'sm') : ''}</tr>`)(r)).join('')}</tbody>
   </table>${note ? `<p class="note">${note}</p>` : ''}</div>`;
 }
 
@@ -198,6 +198,7 @@ function page({ code, family, subtitle, body, hero }) {
   .two { display:grid; grid-template-columns: 1fr 1fr; gap: 0 18px; }
   .disc { margin-top: 16px; padding: 8px 10px; border-left: 3px solid var(--accent); background: #f6f8fb; font-size: 7.2pt; color: var(--muted); break-inside: avoid; }
   .avoid { break-inside: avoid; }
+  td.sec { background: var(--head); font-weight: 700; color: var(--accent); font-size: 7.8pt; text-transform: uppercase; letter-spacing: .05em; }
   .hero { display:grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: -4px 0 6px; }
   .hero figure { margin: 0; position: relative; border-radius: 6px; overflow: hidden; height: 1.45in; background: #dfe6ef; }
   .hero img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -456,7 +457,7 @@ function buildDocs() {
         ['Length — standard sheet', 'Tape', '< 36"', V('0 / +3/8 in', 'Coroplast'), V('0 / +10 mm')],
         ['Length — standard sheet', 'Tape', '36" – < 60"', V('0 / +1/2 in', 'Coroplast'), V('0 / +13 mm')],
         ['Length — standard sheet', 'Tape', '60" – < 97"', V('0 / +1 in', 'Coroplast'), V('0 / +25 mm')],
-        ['Length — square-cut sheet', 'Tape', 'All lengths', V('0 / + 1/8 in', 'Coroplast'), V('0 / + 3 mm')],
+        ['Length — square-cut sheet', 'Tape', 'All lengths', V('0 / +3/8 in', 'US Plast'), V('0 / +10 mm')],
         ['Squareness (diagonal difference)', 'Tape', 'Standard sheet < 60"', V('1/4 in', 'Coroplast'), V('6 mm')],
         ['Squareness (diagonal difference)', 'Tape', 'Standard sheet ≥ 60"', V('5/8 in', 'Coroplast'), V('16 mm')],
         ['Squareness (diagonal difference)', 'Tape', 'Square-cut sheet < 60"', V('1/8 in', 'Coroplast'), V('3 mm')],
@@ -466,6 +467,9 @@ function buildDocs() {
         ['Warp / bow (max. height above flat surface)', 'Internal', 'Sheet size > 96"', V('1 in', 'Coroplast'), V('25 mm')],
         ['Warp / bow (max. height above flat surface)', 'Internal', 'Sheet size ≥ 70" × 70"', V('2 in', 'Coroplast'), V('51 mm')],
         ['Edge straightness', 'Straight edge, corner to corner', 'Length < 98"', V('1/8 in', 'Coroplast'), V('3 mm')],
+        { section: 'Cut-to-Size Tolerances' },
+        ['Width — cut to size', 'Tape', 'All sizes', V('± 1/8 in', 'US Plast'), V('± 3 mm')],
+        ['Length — cut to size', 'Tape', 'All sizes', V('0 / +1/8 in', 'US Plast'), V('0 / +3 mm')],
       ], FINAL ? '' : 'Specify flute direction for every size (e.g. 48" × 96", flutes running 96").' + (DRAFT ? ' Coroplast warp table: a 48"×96" sheet sits on the < / > 96" boundary — define our own limit.' : '')) +
       storage('Store sheets flat on a full-size pallet, indoors, away from direct sunlight and heat sources; standard (non-UV) grades are intended for short-term outdoor use only. Keep printing surfaces clean and dry; handle with clean gloves to preserve corona treatment. Clean with mild detergent and water.'),
   });
